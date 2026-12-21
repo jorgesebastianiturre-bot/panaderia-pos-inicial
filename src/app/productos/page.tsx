@@ -7,6 +7,9 @@ import { formatPrecio, genId, cx } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import type { Producto, Categoria, TipoProducto, Promocion } from '@/types';
 
+// Categoría Fiambres: todo se vende por peso (se carga en gramos). La base de datos lo fuerza también.
+const CAT_FIAMBRES = 'cat_moc4btri02ifvd';
+
 interface PromoForm {
   id?:           string;
   cantidad:      string;
@@ -39,6 +42,9 @@ export default function ProductosPage() {
   const [ajusteCant,    setAjusteCant]    = useState('');
   const [ajusteMotivo,  setAjusteMotivo]  = useState('');
 
+  // Fiambres que se venden por paquete/unidad (excepción definida en la base de datos)
+  const [unidadFijos, setUnidadFijos] = useState<Set<string>>(new Set());
+
   useEffect(() => { cargar(); }, []);
 
   async function cargar() {
@@ -48,6 +54,9 @@ export default function ProductosPage() {
       supabase.from('promociones').select('*').order('cantidad'),
       supabase.from('compras').select('id, items').order('fecha', { ascending: false }).limit(200),
     ]);
+
+    const { data: exc } = await supabase.from('fiambres_venta_unidad').select('producto_id');
+    if (exc) setUnidadFijos(new Set(exc.map((e: any) => e.producto_id)));
 
     if (prods)    setProductos(prods);
     if (cats)     setCategorias(cats);
@@ -116,6 +125,9 @@ export default function ProductosPage() {
     setPromosForm((prev) => prev.map((p, i) => i === idx ? { ...p, [campo]: valor } : p));
   }
 
+  // true si el producto del formulario es un fiambre que SIEMPRE se vende por peso
+  const fiambreBloqueado = form.categoria_id === CAT_FIAMBRES && !unidadFijos.has(editando?.id ?? '');
+
   async function guardar() {
     if (!form.nombre || form.precio === undefined || form.precio === '') {
       toast.error('Nombre y precio son obligatorios');
@@ -131,7 +143,7 @@ export default function ProductosPage() {
       tipo:                 form.tipo ?? 'REVENTA',
       categoria_id:         form.categoria_id ?? null,
       stock:                Number(form.stock ?? 0),
-      por_peso:             Boolean(form.por_peso),
+      por_peso:             fiambreBloqueado ? true : Boolean(form.por_peso),
       activo:               Boolean(form.activo ?? true),
       controla_vencimiento: Boolean(form.controla_vencimiento),
       ingreso_por_monto:    Boolean(form.ingreso_por_monto),
@@ -399,17 +411,19 @@ export default function ProductosPage() {
               </div>
               <div className="flex gap-4 flex-wrap">
                 <label className="flex items-center gap-2 text-sm text-pan-400 cursor-pointer">
-                  <input type="checkbox" checked={Boolean(form.por_peso)}
+                  <input type="checkbox" checked={fiambreBloqueado || Boolean(form.por_peso)}
+                    disabled={fiambreBloqueado}
                     onChange={(e) => setForm({ ...form, por_peso: e.target.checked, ingreso_por_monto: e.target.checked ? form.ingreso_por_monto : false })}/>
-                  Venta por peso (kg)
+                  Venta por peso (precio por kg, se carga en gramos)
+                  {fiambreBloqueado && <span className="text-amber-500 text-xs">· Fiambres: siempre por gramo</span>}
                 </label>
-                {form.por_peso && (
+                {(fiambreBloqueado || form.por_peso) && (
                   <label className="flex items-start gap-2 text-sm cursor-pointer pl-4 border-l-2 border-pan-500/30">
                     <input type="checkbox" className="mt-0.5" checked={Boolean(form.ingreso_por_monto)}
                       onChange={(e) => setForm({ ...form, ingreso_por_monto: e.target.checked })}/>
                     <div>
                       <span className="text-pan-400">Facturar por monto $</span>
-                      <p className="text-pan-700 text-xs">Vendedor tipea $ y el sistema calcula los kg automático</p>
+                      <p className="text-pan-700 text-xs">Vendedor tipea $ y el sistema calcula los gramos automático</p>
                     </div>
                   </label>
                 )}

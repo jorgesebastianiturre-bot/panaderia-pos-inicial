@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Trash2, Plus, Minus, ChevronDown, ChevronUp, User, ShoppingCart } from 'lucide-react';
 import { useCarrito } from '@/lib/store';
-import { formatPrecio, cx } from '@/lib/utils';
+import { formatPrecio, cx, kgAGramos, gramosAKg } from '@/lib/utils';
 import type { Cliente, Turno, Promocion, Producto } from '@/types';
 
 interface Props {
@@ -20,23 +20,24 @@ function CantidadEditable({ productoId, cantidad, porPeso, onCambiar }: {
 }) {
   const [editando, setEditando] = useState(false);
   const [valor,    setValor]    = useState('');
-  const label = porPeso ? cantidad.toFixed(2) : String(cantidad);
+  // Por peso: se muestra y edita en gramos (se guarda en kg)
+  const label = porPeso ? String(kgAGramos(cantidad)) : String(cantidad);
 
   function abrir() { setValor(label); setEditando(true); }
   function confirmar() {
     const n = parseFloat(valor.replace(',', '.'));
-    if (!isNaN(n) && n > 0) onCambiar(+(n.toFixed(porPeso ? 3 : 0)));
+    if (!isNaN(n) && n > 0) onCambiar(porPeso ? gramosAKg(Math.round(n)) : +n.toFixed(0));
     setEditando(false);
   }
 
   if (editando) {
     return (
       <input type="number" autoFocus value={valor}
-        step={porPeso ? '0.1' : '1'} min="0.01"
+        step={porPeso ? '50' : '1'} min="1"
         onChange={(e) => setValor(e.target.value)}
         onBlur={confirmar}
         onKeyDown={(e) => { if (e.key === 'Enter') confirmar(); if (e.key === 'Escape') setEditando(false); }}
-        className="w-16 text-center text-pan-200 font-bold text-sm bg-bg-hover border border-pan-500 rounded-lg px-1 py-1 outline-none"
+        className="w-20 text-center text-pan-200 font-bold text-sm bg-bg-hover border border-pan-500 rounded-lg px-1 py-1 outline-none"
       />
     );
   }
@@ -44,7 +45,7 @@ function CantidadEditable({ productoId, cantidad, porPeso, onCambiar }: {
     <button onClick={abrir}
       className="min-w-[40px] text-center text-pan-200 font-bold text-sm px-2 py-1 rounded-lg hover:bg-pan-500/20 border border-transparent hover:border-pan-500/40 transition-colors"
       title="Tocá para editar">
-      {label}{porPeso && <span className="text-pan-700 text-xs">kg</span>}
+      {label}{porPeso && <span className="text-pan-700 text-xs"> g</span>}
     </button>
   );
 }
@@ -66,7 +67,7 @@ export function Carrito({ turno, clientes, promociones, productos, onCobrar, res
     cambiarCantidad(productoId, nueva, prod.precio, promociones);
   }
 
-  const paso = (porPeso: boolean) => porPeso ? 0.1 : 1;
+  const paso = (porPeso: boolean) => porPeso ? 0.05 : 1; // 50 g
 
   if (compacto) {
     return (

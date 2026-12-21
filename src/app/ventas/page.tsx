@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Receipt, Search, X, ChevronDown, ChevronUp, AlertOctagon, Share2, Filter, KeyRound, Lock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatPrecio, formatFecha, labelMedio, cx } from '@/lib/utils';
+import { formatPrecio, formatFecha, labelMedio, cx, formatPeso } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 // ── PIN para anular ────────────────────────────────────────────────────────────
@@ -218,7 +218,7 @@ export default function VentasPage() {
   // ── Compartir venta por WhatsApp ──────────────────────────────────────────
   function compartir(v: any) {
     const items = (v.venta_items ?? []).map((i: any) =>
-      `  • ${i.nombre_snapshot} x${i.por_peso ? i.cantidad.toFixed(2) + 'kg' : i.cantidad} = ${formatPrecio(i.subtotal)}`
+      `  • ${i.nombre_snapshot} x${i.por_peso ? formatPeso(i.cantidad) : i.cantidad} = ${formatPrecio(i.subtotal)}`
     ).join('\n');
     const texto = [
       `🥖 *Factura #${v.numero}*`,
@@ -424,7 +424,7 @@ export default function VentasPage() {
                           <span className="text-pan-300 truncate flex-1 pr-2">
                             {item.nombre_snapshot}
                             <span className="text-pan-600 ml-1">
-                              × {item.por_peso ? item.cantidad.toFixed(2) + 'kg' : item.cantidad}
+                              × {item.por_peso ? formatPeso(item.cantidad) : item.cantidad}
                             </span>
                             {item.promo_id && <span className="ml-1 text-pan-500 text-xs">🏷</span>}
                           </span>

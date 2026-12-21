@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { formatPrecio, cx } from '@/lib/utils';
+import { formatPrecio, cx, gramosAKg } from '@/lib/utils';
 import { calcPromo } from '@/lib/store';
 import type { Producto, Promocion } from '@/types';
 
@@ -18,6 +18,8 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
 
   // Si el producto está configurado para ingresar por monto, arranca directo en ese modo
   const esPorMonto = !!(producto as any).ingreso_por_monto;
+  // Productos por peso: el vendedor tipea GRAMOS; internamente se guarda en kg
+  const enGramos = !!producto.por_peso && !esPorMonto;
 
   useEffect(() => {
     setTimeout(() => refInput.current?.focus(), 80);
@@ -30,13 +32,13 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
     ? numValor / producto.precio
     : null;
 
-  const cantidadFinal = esPorMonto ? (kgCalculado ?? 0) : numValor;
+  const cantidadFinal = esPorMonto ? (kgCalculado ?? 0) : enGramos ? gramosAKg(Math.round(numValor)) : numValor;
   const calc          = calcPromo(producto.precio, cantidadFinal, promociones, producto.id);
   const subtotal      = esPorMonto ? numValor : calc.subtotal;
   const promoAplica   = calc.promo_aplicada && !esPorMonto;
 
   const RAPIDOS = producto.por_peso
-    ? ['0.25', '0.5', '0.75', '1', '1.5', '2']
+    ? ['100', '250', '500', '750', '1000', '1500']
     : ['1', '5', '10', '12', '15', '20'];
 
   function confirmar() {
@@ -47,7 +49,13 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
     } else {
       const n = parseFloat(valor.replace(',', '.'));
       if (isNaN(n) || n <= 0) return;
-      onConfirmar(n);
+      if (enGramos) {
+        const g = Math.round(n);
+        if (g <= 0) return;
+        onConfirmar(gramosAKg(g));
+      } else {
+        onConfirmar(n);
+      }
     }
   }
 
@@ -74,14 +82,14 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
           {/* Input principal */}
           <div>
             <label className="label">
-              {esPorMonto ? 'Monto a cobrar ($)' : producto.por_peso ? 'Kilogramos' : 'Cantidad'}
+              {esPorMonto ? 'Monto a cobrar ($)' : producto.por_peso ? 'Gramos' : 'Cantidad'}
             </label>
             <input
               ref={refInput}
               className="input text-center text-3xl font-bold py-4"
               type="number"
               inputMode="decimal"
-              placeholder={esPorMonto ? '$ 0' : producto.por_peso ? '0.000' : '0'}
+              placeholder={esPorMonto ? '$ 0' : '0'}
               value={valor}
               onChange={(e) => setValor(e.target.value)}
               onKeyDown={handleKey}
@@ -111,7 +119,7 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
                 {RAPIDOS.map((r) => (
                   <button key={r} onClick={() => { setValor(r); setTimeout(() => refInput.current?.focus(), 0); }}
                     className={cx('btn btn-sm flex-1 text-sm', valor === r ? 'btn-primary' : 'btn-secondary')}>
-                    {r}
+                    {enGramos ? `${r} g` : r}
                   </button>
                 ))}
               </div>
@@ -124,7 +132,7 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
               <p className="text-pan-700 text-xs mb-2">Promos</p>
               <div className="flex gap-2 flex-wrap">
                 {promociones.filter((p) => p.producto_id === producto.id && p.activa).map((p) => (
-                  <button key={p.id} onClick={() => { setValor(String(p.cantidad)); setTimeout(() => refInput.current?.focus(), 0); }}
+                  <button key={p.id} onClick={() => { setValor(String(enGramos ? p.cantidad * 1000 : p.cantidad)); setTimeout(() => refInput.current?.focus(), 0); }}
                     className="btn-secondary btn-sm text-xs">
                     {p.cantidad}u → {formatPrecio(p.precio_total)}
                   </button>

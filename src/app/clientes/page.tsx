@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Users, Plus, Edit2, X, ShoppingCart, FileText, Download, CreditCard, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatPrecio, genId, formatFecha } from '@/lib/utils';
+import { formatPrecio, genId, formatFecha, formatPeso, gramosAKg } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 export default function ClientesPage() {
@@ -62,7 +62,7 @@ export default function ClientesPage() {
 
   async function cargarDetalleCliente(clienteId: string) {
     const [{ data: facturas }, { data: pagos }] = await Promise.all([
-      supabase.from('ventas').select('id, numero, fecha, total, medio_pago, anulada, confirmada, venta_items(nombre_snapshot, cantidad, precio_unitario, subtotal)')
+      supabase.from('ventas').select('id, numero, fecha, total, medio_pago, anulada, confirmada, venta_items(nombre_snapshot, cantidad, por_peso, precio_unitario, subtotal)')
         .eq('cliente_id', clienteId).order('fecha', { ascending: false }),
       supabase.from('pagos_cliente').select('*').eq('cliente_id', clienteId).order('fecha', { ascending: false }),
     ]);
@@ -132,7 +132,7 @@ export default function ClientesPage() {
       precio_unitario: i.precio_unitario,
       cantidad: i.cantidad,
       subtotal: i.subtotal,
-      por_peso: false,
+      por_peso: !!i.por_peso,
     })));
     setBusqProd(''); setProdSel(null); setCantFact('');
     setMedioPago(factura.medio_pago ?? 'EFECTIVO'); setVentaGuard(null);
@@ -140,8 +140,11 @@ export default function ClientesPage() {
 
   function agregarItem() {
     if (!prodSel || !cantFact) return;
-    const cant = parseFloat(cantFact.replace(',', '.'));
-    if (isNaN(cant) || cant <= 0) return;
+    const ingresado = parseFloat(cantFact.replace(',', '.'));
+    if (isNaN(ingresado) || ingresado <= 0) return;
+    // Productos por peso: se tipean GRAMOS y se guardan en kg
+    const cant = prodSel.por_peso ? gramosAKg(Math.round(ingresado)) : ingresado;
+    if (cant <= 0) return;
     const precio = precioCliente(prodSel, modalFact);
     const existe = itemsFact.find(i => i.nombre === prodSel.nombre);
     if (existe) {
@@ -176,7 +179,8 @@ export default function ClientesPage() {
         supabase.from('venta_items').insert({
           id: genId('vi'), venta_id: editandoFact.id,
           producto_id: item.producto_id, nombre_snapshot: item.nombre,
-          cantidad: item.cantidad, precio_unitario: item.precio_unitario, subtotal: item.subtotal,
+          cantidad: item.cantidad, por_peso: !!item.por_peso,
+          precio_unitario: item.precio_unitario, subtotal: item.subtotal,
         })
       ));
       for (const item of itemsFact) {
@@ -200,7 +204,7 @@ export default function ClientesPage() {
       for (const item of itemsFact) {
         await supabase.from('venta_items').insert({
           id: genId('vi'), venta_id: ventaId, producto_id: item.producto_id,
-          nombre_snapshot: item.nombre, cantidad: item.cantidad,
+          nombre_snapshot: item.nombre, cantidad: item.cantidad, por_peso: !!item.por_peso,
           precio_unitario: item.precio_unitario, subtotal: item.subtotal,
         });
       }
@@ -290,7 +294,7 @@ export default function ClientesPage() {
 <table>
   <thead><tr><th>Descripción</th><th class="r">P. Unit.</th><th class="r">Cant.</th><th class="r">Subtotal</th></tr></thead>
   <tbody>
-    ${venta.items.map((i:any,idx:number)=>`<tr><td>${i.nombre}</td><td class="r">$${i.precio_unitario.toLocaleString('es-AR')}</td><td class="r">${i.cantidad}${i.por_peso?' kg':' u.'}</td><td class="r">$${i.subtotal.toLocaleString('es-AR')}</td></tr>`).join('')}
+    ${venta.items.map((i:any,idx:number)=>`<tr><td>${i.nombre}</td><td class="r">$${i.precio_unitario.toLocaleString('es-AR')}</td><td class="r">${i.por_peso ? formatPeso(i.cantidad) : i.cantidad + ' u.'}</td><td class="r">$${i.subtotal.toLocaleString('es-AR')}</td></tr>`).join('')}
     <tr class="total-row"><td colspan="3" style="text-align:right">TOTAL</td><td class="r">$${venta.total.toLocaleString('es-AR')}</td></tr>
   </tbody>
 </table>
@@ -444,7 +448,7 @@ export default function ClientesPage() {
                                 <p className="text-pan-600 text-xs">{formatFecha(f.fecha)} · {f.medio_pago}</p>
                                 {(f.venta_items ?? []).length > 0 && (
                                   <p className="text-pan-700 text-xs truncate">
-                                    {f.venta_items.slice(0,3).map((i:any) => `${i.nombre_snapshot} ×${i.cantidad}`).join(' · ')}
+                                    {f.venta_items.slice(0,3).map((i:any) => `${i.nombre_snapshot} ×${i.por_peso ? formatPeso(i.cantidad) : i.cantidad}`).join(' · ')}
                                   </p>
                                 )}
                               </div>
@@ -459,7 +463,7 @@ export default function ClientesPage() {
                                     <Check size={13}/>
                                   </button>
                                 )}
-                                <button onClick={() => descargarPDF({ ...f, items: f.venta_items?.map((i:any) => ({ nombre: i.nombre_snapshot, precio_unitario: i.precio_unitario, cantidad: i.cantidad, subtotal: i.subtotal, por_peso: false })) ?? [], numero: f.numero, fecha: f.fecha, medio_pago: f.medio_pago, cliente: c }, c.id)}
+                                <button onClick={() => descargarPDF({ ...f, items: f.venta_items?.map((i:any) => ({ nombre: i.nombre_snapshot, precio_unitario: i.precio_unitario, cantidad: i.cantidad, subtotal: i.subtotal, por_peso: !!i.por_peso })) ?? [], numero: f.numero, fecha: f.fecha, medio_pago: f.medio_pago, cliente: c }, c.id)}
                                   className="btn-ghost btn-sm p-1.5 text-pan-600" title="Imprimir">
                                   <Download size={13}/>
                                 </button>
@@ -571,7 +575,7 @@ export default function ClientesPage() {
                     {prodSel && (
                       <div className="flex gap-2">
                         <input className="input text-sm flex-1" type="number" inputMode="decimal"
-                          placeholder={prodSel.por_peso ? 'kg' : 'cantidad'}
+                          placeholder={prodSel.por_peso ? 'gramos' : 'cantidad'}
                           value={cantFact} onChange={e => setCantFact(e.target.value)}
                           onKeyDown={e => e.key === 'Enter' && agregarItem()} autoFocus/>
                         <button onClick={agregarItem} className="btn-primary btn-sm px-4">+ Agregar</button>
@@ -595,7 +599,7 @@ export default function ClientesPage() {
                             <tr key={i} className="border-t border-bg-border">
                               <td className="py-1.5 text-pan-300">{item.nombre}</td>
                               <td className="py-1.5 text-right text-pan-500">{formatPrecio(item.precio_unitario)}</td>
-                              <td className="py-1.5 text-right text-pan-400">{item.cantidad}{item.por_peso?'kg':'u'}</td>
+                              <td className="py-1.5 text-right text-pan-400">{item.por_peso ? formatPeso(item.cantidad) : `${item.cantidad}u`}</td>
                               <td className="py-1.5 text-right font-medium text-pan-200">{formatPrecio(item.subtotal)}</td>
                               <td className="py-1.5 text-right">
                                 <button onClick={() => setItemsFact(itemsFact.filter((_,j) => j !== i))} className="text-red-600"><X size={12}/></button>
@@ -644,7 +648,7 @@ export default function ClientesPage() {
                   <button onClick={() => {
                     const fecha = new Date(ventaGuard.fecha).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
                     const lineas = ventaGuard.items.map((i:any) =>
-                      `▪ ${i.nombre}\n  ${i.cantidad}${i.por_peso?' kg':' u.'} x ${formatPrecio(i.precio_unitario)} = *${formatPrecio(i.subtotal)}*`
+                      `▪ ${i.nombre}\n  ${i.por_peso ? formatPeso(i.cantidad) : i.cantidad + ' u.'} x ${formatPrecio(i.precio_unitario)} = *${formatPrecio(i.subtotal)}*`
                     ).join('\n');
                     const msg =
                       `🥖 *Panadería — Factura #${ventaGuard.numero}*\n` +

@@ -1,7 +1,7 @@
 'use client';
 // Modal que aparece después de confirmar una venta — muestra la factura completa
 import { X, Share2, Printer } from 'lucide-react';
-import { formatPrecio, formatFecha, labelMedio } from '@/lib/utils';
+import { formatPrecio, formatFecha, labelMedio, formatPeso } from '@/lib/utils';
 
 interface Props {
   venta: {
@@ -21,7 +21,7 @@ interface Props {
 export function ModalFactura({ venta, onCerrar }: Props) {
   function compartir() {
     const items = venta.items
-      .map((i: any) => `  • ${i.nombre} x${i.por_peso ? i.cantidad.toFixed(2) + 'kg' : i.cantidad} = ${formatPrecio(i.subtotal)}`)
+      .map((i: any) => `  • ${i.nombre} x${i.por_peso ? formatPeso(i.cantidad) : i.cantidad} = ${formatPrecio(i.subtotal)}`)
       .join('\n');
     const texto = [
       `🥖 *Factura #${venta.numero}*`,
@@ -61,7 +61,7 @@ export function ModalFactura({ venta, onCerrar }: Props) {
                 <span className="text-pan-300 flex-1 truncate">
                   {item.nombre}
                   <span className="text-pan-600 ml-1">
-                    × {item.por_peso ? item.cantidad.toFixed(2) + 'kg' : item.cantidad}
+                    × {item.por_peso ? formatPeso(item.cantidad) : item.cantidad}
                   </span>
                   {item.promo_aplicada && <span className="ml-1 text-pan-500 text-xs">🏷</span>}
                 </span>

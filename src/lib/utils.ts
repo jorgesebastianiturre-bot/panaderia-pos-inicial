@@ -11,6 +11,21 @@ export function formatPrecio(n: number): string {
   }).format(n);
 }
 
+/**
+ * Los productos por peso se guardan en kilos (stock, precio/kg e historial),
+ * pero se cargan y se muestran en gramos.
+ */
+export function kgAGramos(kg: number): number {
+  return Math.round(kg * 1000);
+}
+export function gramosAKg(g: number): number {
+  return +(g / 1000).toFixed(3);
+}
+/** Ej: 0.25 → "250 g" */
+export function formatPeso(kg: number): string {
+  return `${kgAGramos(kg).toLocaleString('es-AR')} g`;
+}
+
 /** Formatea un timestamp epoch ms a fecha y hora legible */
 export function formatFecha(ts: number, incluirHora = true): string {
   const d = new Date(ts);

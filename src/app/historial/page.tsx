@@ -521,7 +521,7 @@ export default function HistorialPage() {
             </div>
           )}
 
-          {/* ===== TAB ARTÍCULOS ===== */}}
+          {/* ===== TAB ARTÍCULOS ===== */}
           {tab === 'articulos' && (
             <div className="space-y-4">
               {/* Resumen */}
