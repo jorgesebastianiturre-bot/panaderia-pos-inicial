@@ -87,11 +87,12 @@ export function ModalCantidad({ producto, promociones, onConfirmar, onCerrar }: 
             <input
               ref={refInput}
               className="input text-center text-3xl font-bold py-4"
-              type="number"
-              inputMode="decimal"
+              type={enGramos ? 'text' : 'number'}
+              inputMode={enGramos ? 'numeric' : 'decimal'}
               placeholder={esPorMonto ? '$ 0' : '0'}
               value={valor}
-              onChange={(e) => setValor(e.target.value)}
+              // Gramos: solo dígitos enteros (sin puntos ni comas). 1200 = 1 kg 200 g
+              onChange={(e) => setValor(enGramos ? e.target.value.replace(/\D/g, '') : e.target.value)}
               onKeyDown={handleKey}
               autoComplete="off"
             />

@@ -32,9 +32,9 @@ function CantidadEditable({ productoId, cantidad, porPeso, onCambiar }: {
 
   if (editando) {
     return (
-      <input type="number" autoFocus value={valor}
-        step={porPeso ? '50' : '1'} min="1"
-        onChange={(e) => setValor(e.target.value)}
+      <input type={porPeso ? 'text' : 'number'} inputMode="numeric" autoFocus value={valor}
+        step="1" min="1"
+        onChange={(e) => setValor(porPeso ? e.target.value.replace(/\D/g, '') : e.target.value)}
         onBlur={confirmar}
         onKeyDown={(e) => { if (e.key === 'Enter') confirmar(); if (e.key === 'Escape') setEditando(false); }}
         className="w-20 text-center text-pan-200 font-bold text-sm bg-bg-hover border border-pan-500 rounded-lg px-1 py-1 outline-none"

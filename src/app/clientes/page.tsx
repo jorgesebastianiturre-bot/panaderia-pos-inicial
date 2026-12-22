@@ -574,9 +574,9 @@ export default function ClientesPage() {
                     )}
                     {prodSel && (
                       <div className="flex gap-2">
-                        <input className="input text-sm flex-1" type="number" inputMode="decimal"
+                        <input className="input text-sm flex-1" type={prodSel.por_peso ? 'text' : 'number'} inputMode={prodSel.por_peso ? 'numeric' : 'decimal'}
                           placeholder={prodSel.por_peso ? 'gramos' : 'cantidad'}
-                          value={cantFact} onChange={e => setCantFact(e.target.value)}
+                          value={cantFact} onChange={e => setCantFact(prodSel.por_peso ? e.target.value.replace(/\D/g, '') : e.target.value)}
                           onKeyDown={e => e.key === 'Enter' && agregarItem()} autoFocus/>
                         <button onClick={agregarItem} className="btn-primary btn-sm px-4">+ Agregar</button>
                       </div>
