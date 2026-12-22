@@ -146,7 +146,7 @@ export default function ProductosPage() {
       por_peso:             fiambreBloqueado ? true : Boolean(form.por_peso),
       activo:               Boolean(form.activo ?? true),
       controla_vencimiento: Boolean(form.controla_vencimiento),
-      ingreso_por_monto:    Boolean(form.ingreso_por_monto),
+      ingreso_por_monto:    fiambreBloqueado ? false : Boolean(form.ingreso_por_monto),
     };
 
     let productoId = editando?.id;
@@ -417,7 +417,7 @@ export default function ProductosPage() {
                   Venta por peso (precio por kg, se carga en gramos)
                   {fiambreBloqueado && <span className="text-amber-500 text-xs">· Fiambres: siempre por gramo</span>}
                 </label>
-                {(fiambreBloqueado || form.por_peso) && (
+                {(!fiambreBloqueado && form.por_peso) && (
                   <label className="flex items-start gap-2 text-sm cursor-pointer pl-4 border-l-2 border-pan-500/30">
                     <input type="checkbox" className="mt-0.5" checked={Boolean(form.ingreso_por_monto)}
                       onChange={(e) => setForm({ ...form, ingreso_por_monto: e.target.checked })}/>
