@@ -126,7 +126,13 @@ export default function ProductosPage() {
   }
 
   // true si el producto del formulario es un fiambre que SIEMPRE se vende por peso
-  const fiambreBloqueado = form.categoria_id === CAT_FIAMBRES && !unidadFijos.has(editando?.id ?? '');
+  // Panes (nombre que empieza con "Pan") y productos por paquete quedan como siempre.
+  const esPan = /^\s*pan(\s|$)/i.test(String(form.nombre ?? ''));
+  const exento = esPan || unidadFijos.has(editando?.id ?? '');
+  // El casillero "por peso" queda fijo en fiambres y en todo lo que ya era por peso
+  const fiambreBloqueado = !exento && (form.categoria_id === CAT_FIAMBRES || Boolean(editando?.por_peso));
+  // Por peso (no pan) => siempre gramos, sin "ingreso por monto"
+  const gramosObligatorio = !exento && (fiambreBloqueado || Boolean(form.por_peso));
 
   async function guardar() {
     if (!form.nombre || form.precio === undefined || form.precio === '') {
@@ -146,7 +152,7 @@ export default function ProductosPage() {
       por_peso:             fiambreBloqueado ? true : Boolean(form.por_peso),
       activo:               Boolean(form.activo ?? true),
       controla_vencimiento: Boolean(form.controla_vencimiento),
-      ingreso_por_monto:    fiambreBloqueado ? false : Boolean(form.ingreso_por_monto),
+      ingreso_por_monto:    gramosObligatorio ? false : Boolean(form.ingreso_por_monto),
     };
 
     let productoId = editando?.id;
@@ -415,9 +421,9 @@ export default function ProductosPage() {
                     disabled={fiambreBloqueado}
                     onChange={(e) => setForm({ ...form, por_peso: e.target.checked, ingreso_por_monto: e.target.checked ? form.ingreso_por_monto : false })}/>
                   Venta por peso (precio por kg, se carga en gramos)
-                  {fiambreBloqueado && <span className="text-amber-500 text-xs">· Fiambres: siempre por gramo</span>}
+                  {fiambreBloqueado && <span className="text-amber-500 text-xs">· Siempre por gramo</span>}
                 </label>
-                {(!fiambreBloqueado && form.por_peso) && (
+                {(!gramosObligatorio && form.por_peso) && (
                   <label className="flex items-start gap-2 text-sm cursor-pointer pl-4 border-l-2 border-pan-500/30">
                     <input type="checkbox" className="mt-0.5" checked={Boolean(form.ingreso_por_monto)}
                       onChange={(e) => setForm({ ...form, ingreso_por_monto: e.target.checked })}/>
