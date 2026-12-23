@@ -41,6 +41,17 @@ export default function PosPage() {
 
   useEffect(() => { cargarProductos(); cargarCategorias(); cargarPromociones(); cargarClientes(); }, []);
   useEffect(() => { cargarVentas(); }, [turnoActivo]);
+  // Actualización automática: productos/precios/promos/clientes cada 30 s y al volver a la pantalla,
+  // para que todos los dispositivos vean lo mismo sin salir y entrar.
+  useEffect(() => {
+    function refrescar() { cargarProductos(); cargarCategorias(); cargarPromociones(); cargarClientes(); cargarVentas(); }
+    const t = setInterval(refrescar, 30000);
+    function alVolver() { if (document.visibilityState === 'visible') refrescar(); }
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', refrescar);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('focus', refrescar); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnoActivo]);
   useEffect(() => {
     const canal = supabase.channel('pos-rt')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, cargarProductos)

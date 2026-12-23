@@ -140,11 +140,20 @@ export default function ComprasPage() {
       const { error } = await supabase.from('compras').insert(compra);
       if (error) { toast.error('Error al registrar'); setCargando(false); return; }
 
-      // Actualizar stock y precio de productos
-      for (const item of items) {
-        const { data: prod } = await supabase.from('productos').select('stock').eq('id', item.producto_id).single();
-        if (prod) await supabase.from('productos').update({ stock: prod.stock + item.cantidad, precio: item.precio_venta }).eq('id', item.producto_id);
-        await supabase.from('movimientos_stock').insert({ id: genId('m'), producto_id: item.producto_id, tipo: 'COMPRA', cantidad: item.cantidad, fecha: Date.now(), usuario_id: usuario.id, referencia_id: compra.id });
+      // Actualizar stock y precio de TODOS los productos en una sola operación en la base
+      // (antes se hacía uno por uno y, si se cortaba la sesión, quedaban productos sin cargar).
+      // Si falla, se renueva la sesión y se reintenta; es seguro repetir (no duplica stock).
+      let aplicada = false;
+      for (let intento = 0; intento < 3 && !aplicada; intento++) {
+        const { error: errAplicar } = await supabase.rpc('aplicar_compra', { p_compra_id: compra.id });
+        if (!errAplicar) { aplicada = true; break; }
+        await supabase.auth.refreshSession();
+        await new Promise((r) => setTimeout(r, 800));
+      }
+      if (!aplicada) {
+        toast.error('La compra se guardó pero NO se cargó el stock. Avisame para corregirlo.', { duration: 10000 });
+        setModal(false); cargar(); setCargando(false);
+        return;
       }
       toast.success('Compra registrada ✓');
     }
