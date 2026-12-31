@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import { Users, Plus, Edit2, X, ShoppingCart, FileText, Download, CreditCard, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { useSesion } from '@/lib/store';
 import { formatPrecio, genId, formatFecha, formatPeso, gramosAKg, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -53,8 +54,8 @@ export default function ClientesPage() {
 
   async function cargar() {
     const [{ data: cl }, { data: pr }] = await Promise.all([
-      supabase.from('clientes').select('*').order('nombre'),
-      supabase.from('productos').select('id, nombre, precio, precio_mayorista, por_peso, stock').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'clientes', '*'),
+      cargarTodo(supabase, 'productos', 'id, nombre, precio, precio_mayorista, por_peso, stock', true),
     ]);
     if (cl) setClientes(cl);
     if (pr) setProductos(pr);

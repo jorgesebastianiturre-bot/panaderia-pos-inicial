@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect, useRef } from 'react';
 import { TrendingDown, Plus, X, Trash2, Search, Edit2, AlertTriangle , Download } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { useSesion } from '@/lib/store';
 import { formatPrecio, formatFecha, calcularPrecioSugerido, genId } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -48,7 +49,7 @@ export default function ComprasPage() {
     const [{ data: cs }, { data: ps }, { data: prods }] = await Promise.all([
       supabase.from('compras').select('*, proveedores(nombre)').order('fecha', { ascending: false }).limit(30),
       supabase.from('proveedores').select('*').eq('activo', true).order('nombre'),
-      supabase.from('productos').select('id, nombre, precio').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'productos', 'id, nombre, precio', true),
     ]);
     if (cs)    setCompras(cs);
     if (ps)    setProvs(ps);

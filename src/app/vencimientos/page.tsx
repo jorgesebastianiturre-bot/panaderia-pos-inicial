@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import { AlertTriangle, Plus, X, Calendar, Edit2, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { useSesion } from '@/lib/store';
 import { genId } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -37,7 +38,7 @@ export default function VencimientosPage() {
   async function cargar() {
     const [{ data: v }, { data: p }] = await Promise.all([
       supabase.from('vencimientos').select('*, productos(nombre)').order('fecha_vencimiento'),
-      supabase.from('productos').select('id, nombre').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'productos', 'id, nombre', true),
     ]);
     if (v) setItems(v);
     if (p) setProds(p);

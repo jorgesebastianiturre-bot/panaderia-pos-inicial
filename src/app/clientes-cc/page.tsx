@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import { Users, X, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { useSesion } from '@/lib/store';
 import { formatPrecio, formatFecha, genId } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -23,7 +24,7 @@ export default function ClientesCCPage() {
 
   async function cargar() {
     const [{ data: cls }, { data: ventas }] = await Promise.all([
-      supabase.from('clientes').select('*').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'clientes', '*', true),
       supabase.from('ventas').select('id, numero, total, fecha, medio_pago, anulada, cliente_id')
         .eq('medio_pago', 'CUENTA_CORRIENTE').eq('anulada', false).order('fecha', { ascending: false }),
     ]);

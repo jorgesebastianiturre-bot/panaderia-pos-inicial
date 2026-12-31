@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect, useRef } from 'react';
 import { Trash2, Plus, X, Search, FileText } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { useSesion } from '@/lib/store';
 import { formatFecha, formatPrecio, genId } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -31,7 +32,7 @@ export default function PerdidasPage() {
 
   async function cargar() {
     const [{ data: prods }, { data: perds }] = await Promise.all([
-      supabase.from('productos').select('id, nombre, stock, tipo').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'productos', 'id, nombre, stock, tipo', true),
       supabase.from('perdidas').select('*, productos(nombre)').order('fecha', { ascending: false }).limit(200),
     ]);
     if (prods) setProductos(prods);

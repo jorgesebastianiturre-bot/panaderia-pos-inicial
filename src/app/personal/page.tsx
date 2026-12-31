@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import { Users, Plus, X, Edit2, Trash2, Clock, Download, ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { formatPrecio, genId, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
@@ -65,7 +66,7 @@ export default function PersonalPage() {
   async function cargar() {
     const [{ data: p }, { data: pr }, { data: f }, { data: m }] = await Promise.all([
       supabase.from('personal').select('*').eq('activo', true).order('nombre'),
-      supabase.from('productos').select('id, nombre, precio').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'productos', 'id, nombre, precio', true),
       supabase.from('personal_fichajes').select('*, personal(nombre, valor_hora)').order('fecha', { ascending: false }).limit(300),
       supabase.from('personal_movimientos').select('*, personal(nombre), productos(nombre)').order('fecha', { ascending: false }).limit(300),
     ]);

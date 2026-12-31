@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect, useCallback } from 'react';
 import { Flame } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { cargarTodo } from '@/lib/supabase/paginar';
 import { useSesion } from '@/lib/store';
 import { GridProductos }  from '@/components/pos/GridProductos';
 import { Carrito }        from '@/components/pos/Carrito';
@@ -24,7 +25,7 @@ export default function PosPage() {
 
   const cargarProductos   = useCallback(async () => {
     const [{ data }, { data: cats }] = await Promise.all([
-      supabase.from('productos').select('*').eq('activo', true).order('nombre'),
+      cargarTodo(supabase, 'productos', '*', true),
       supabase.from('categorias').select('id').eq('es_insumo', true),
     ]);
     const catInsumo = new Set((cats ?? []).map((c: any) => c.id));
@@ -32,7 +33,7 @@ export default function PosPage() {
   }, []);
   const cargarCategorias  = useCallback(async () => { const { data } = await supabase.from('categorias').select('*').eq('activa', true).order('orden'); if (data) setCategorias(data); }, []);
   const cargarPromociones = useCallback(async () => { const { data } = await supabase.from('promociones').select('*').eq('activa', true); if (data) setPromociones(data); }, []);
-  const cargarClientes    = useCallback(async () => { const { data } = await supabase.from('clientes').select('*').eq('activo', true).order('nombre'); if (data) setClientes(data); }, []);
+  const cargarClientes    = useCallback(async () => { const { data } = await cargarTodo(supabase, 'clientes', '*', true); if (data) setClientes(data); }, []);
   const cargarVentas      = useCallback(async () => {
     if (!turnoActivo) { setVentas([]); return; }
     const { data } = await supabase.from('ventas').select('*, venta_items(*)').eq('turno_id', turnoActivo.id).eq('anulada', false);
