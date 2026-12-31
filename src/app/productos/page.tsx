@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import { Package, Plus, Edit2, X, Search, Tag, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { formatPrecio, genId, cx } from '@/lib/utils';
+import { formatPrecio, genId, cx, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import type { Producto, Categoria, TipoProducto, Promocion } from '@/types';
 
@@ -291,7 +291,7 @@ export default function ProductosPage() {
               </span>
             )}
             {promos.map((pr: any) => {
-              const hoy = new Date().toISOString().split('T')[0];
+              const hoy = hoyLocal();
               const vencida  = pr.fecha_fin && pr.fecha_fin < hoy;
               const agotada  = pr.stock_limite != null && (pr.stock_vendido ?? 0) >= pr.stock_limite;
               return (

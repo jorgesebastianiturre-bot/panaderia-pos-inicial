@@ -5,7 +5,7 @@ import { Clock, Play, Square, AlertTriangle, Edit2, Trash2, X, RotateCcw, Refres
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatFecha, genId } from '@/lib/utils';
+import { formatFecha, genId, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import type { Turno, TipoTurno } from '@/types';
 
@@ -48,7 +48,7 @@ export default function TurnosPage() {
 
       if (lista) {
         setHistorial(lista);
-        const hoy = new Date().toISOString().split('T')[0];
+        const hoy = hoyLocal();
         // Turnos abiertos que NO son de hoy → requieren atención
         setViejos(lista.filter((t) => t.estado === 'ABIERTO' && t.fecha !== hoy));
       }
@@ -129,7 +129,7 @@ export default function TurnosPage() {
         return;
       }
 
-      const hoy = new Date().toISOString().split('T')[0];
+      const hoy = hoyLocal();
       const { error } = await supabase.from('turnos').insert({
         id: genId('t'), tipo, fecha: hoy,
         usuario_id: perfil.id,

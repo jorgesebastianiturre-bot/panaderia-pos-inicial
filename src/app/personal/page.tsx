@@ -3,12 +3,12 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import { Users, Plus, X, Edit2, Trash2, Clock, Download, ChevronDown, ChevronUp, Lock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { formatPrecio, genId } from '@/lib/utils';
+import { formatPrecio, genId, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 const PIN = '1214';
 const CATS = ['Ventas','Limpieza','Ayudante de panadero','Oficial panadero','Maestro panadero','Ayudante de pastelería','Pastelero'];
-const hoy = new Date().toISOString().split('T')[0];
+const hoy = hoyLocal();
 
 function calcHoras(e: string, s: string) {
   const [he,me]=e.split(':').map(Number); const [hs,ms]=s.split(':').map(Number);

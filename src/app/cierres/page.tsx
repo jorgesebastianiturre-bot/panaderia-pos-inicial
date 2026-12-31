@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { ClipboardList, CheckCircle, AlertTriangle, Plus, Trash2, Edit2, X, Play, Square, RotateCcw } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatPrecio, formatFecha, genId, cx } from '@/lib/utils';
+import { formatPrecio, formatFecha, genId, cx, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import type { TipoTurno } from '@/types';
 
@@ -113,7 +113,7 @@ export default function TurnoCierrePage() {
     setCargando(true);
     const { data: abiertos } = await supabase.from('turnos').select('id').eq('estado', 'ABIERTO');
     if (abiertos && abiertos.length > 0) { toast.error('Hay un turno abierto. Cerralo primero.'); setCargando(false); return; }
-    const hoy = new Date().toISOString().split('T')[0];
+    const hoy = hoyLocal();
     await supabase.from('turnos').insert({ id: genId('t'), tipo, fecha: hoy, usuario_id: usuario.id, inicio: Date.now(), estado: 'ABIERTO', fin: null });
     await recargarTurnoActivo();
     toast.success(`Turno ${tipo === 'MANIANA' ? 'Mañana' : 'Tarde'} abierto`);
@@ -167,8 +167,19 @@ export default function TurnoCierrePage() {
     return acc;
   }, { efectivo: 0, transferencia: 0, cc: 0, total: 0 });
 
-  const transferPend = ventas.filter((v) => v.medio_pago === 'TRANSFERENCIA' && !v.transferencia_confirmada);
-  const transferConf = ventas.filter((v) => v.medio_pago === 'TRANSFERENCIA' && v.transferencia_confirmada);
+  // Monto que entró por transferencia en una venta: toda la venta si es Transferencia,
+  // o solo la parte transferida si fue pago Mixto.
+  const montoTransf = (v: any): number => {
+    if (v.medio_pago === 'TRANSFERENCIA') return v.total;
+    if (v.medio_pago === 'MIXTO') {
+      const p = Array.isArray(v.pagos) ? v.pagos : (typeof v.pagos === 'string' ? JSON.parse(v.pagos || '[]') : []);
+      return p.filter((x: any) => x.medio === 'TRANSFERENCIA').reduce((a: number, x: any) => a + (x.monto || 0), 0);
+    }
+    return 0;
+  };
+  const conTransf    = ventas.filter((v) => montoTransf(v) > 0);
+  const transferPend = conTransf.filter((v) => !v.transferencia_confirmada);
+  const transferConf = conTransf.filter((v) => v.transferencia_confirmada);
   const totalRetiros = retiros.reduce((a, r) => a + (parseFloat(r.monto) || 0), 0);
   const totalGastos  = gastos.reduce((a, g)  => a + (parseFloat(g.monto)  || 0), 0);
   const ef = parseFloat(efectivoReal) || 0;
@@ -256,7 +267,7 @@ export default function TurnoCierrePage() {
   }
 
   const esAdmin = usuario?.rol === 'ADMIN';
-  const turnosAbiertosViejos = histTurnos.filter(t => t.estado === 'ABIERTO' && t.fecha !== new Date().toISOString().split('T')[0]);
+  const turnosAbiertosViejos = histTurnos.filter(t => t.estado === 'ABIERTO' && t.fecha !== hoyLocal());
 
   return (
     <div className="flex-1 overflow-y-auto p-4 pb-24 md:pb-4 space-y-5">
@@ -396,7 +407,7 @@ export default function TurnoCierrePage() {
               <div className="card space-y-3">
                 <div className="flex items-center gap-2">
                   <h3 className="font-medium text-pan-300">Transferencias</h3>
-                  <span className="badge badge-info">{ventas.filter(v => v.medio_pago === 'TRANSFERENCIA').length}</span>
+                  <span className="badge badge-info">{conTransf.length}</span>
                 </div>
                 {transferPend.length > 0 && (
                   <div className="space-y-2">
@@ -404,7 +415,8 @@ export default function TurnoCierrePage() {
                     {transferPend.map(v => (
                       <div key={v.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-900/10 border border-amber-800/30 gap-2">
                         <div>
-                          <span className="text-pan-300 text-sm font-medium">#{v.numero} · {formatPrecio(v.total)}</span>
+                          <span className="text-pan-300 text-sm font-medium">#{v.numero} · {formatPrecio(montoTransf(v))}</span>
+                          {v.medio_pago === 'MIXTO' && <span className="ml-2 badge badge-warn text-xs">Mixto (total {formatPrecio(v.total)})</span>}
                           {v.clientes?.nombre && <span className="ml-2 badge badge-info text-xs">{v.clientes.nombre}</span>}
                           <p className="text-pan-600 text-xs">{formatFecha(v.fecha)}</p>
                         </div>
@@ -419,12 +431,12 @@ export default function TurnoCierrePage() {
                     {transferConf.map(v => (
                       <div key={v.id} className="flex justify-between px-3 py-1.5 rounded-xl bg-green-900/10 border border-green-800/20 text-sm">
                         <span className="text-pan-400">#{v.numero} {v.clientes?.nombre && `· ${v.clientes.nombre}`}</span>
-                        <span className="text-pan-300">{formatPrecio(v.total)}</span>
+                        <span className="text-pan-300">{formatPrecio(montoTransf(v))}{v.medio_pago === 'MIXTO' && ' (mixto)'}</span>
                       </div>
                     ))}
                   </div>
                 )}
-                {ventas.filter(v => v.medio_pago === 'TRANSFERENCIA').length === 0 && <p className="text-pan-700 text-sm">Sin transferencias</p>}
+                {conTransf.length === 0 && <p className="text-pan-700 text-sm">Sin transferencias</p>}
               </div>
 
               {/* Totales sistema */}

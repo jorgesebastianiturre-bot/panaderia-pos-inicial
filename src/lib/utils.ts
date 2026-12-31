@@ -102,3 +102,16 @@ export function diasParaVencer(fechaISO: string): number {
   const vence = new Date(fechaISO + 'T00:00:00');
   return Math.ceil((vence.getTime() - hoy.getTime()) / 86400000);
 }
+
+
+/** Fecha de HOY en hora local del dispositivo (YYYY-MM-DD). Antes se usaba toISOString(), que es hora UTC:
+ *  después de las 21:00 en Argentina el sistema creía que ya era "mañana". */
+export function hoyLocal(): string { return diaLocal(Date.now()); }
+
+/** Día (YYYY-MM-DD) en hora local de un timestamp en milisegundos. */
+export function diaLocal(ts: number): string {
+  const d = new Date(ts);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${dia}`;
+}

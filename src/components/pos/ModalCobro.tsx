@@ -108,7 +108,7 @@ export function ModalCobro({ onCerrar, onExito, clientes }: Props) {
     // Mostrar factura antes de limpiar
     setVentaFinal({
       numero:     data.numero,
-      fecha:      Date.now(),
+      fecha:      data.fecha ?? Date.now(),
       total:      tot,
       subtotal:   sub,
       ajuste,
@@ -253,15 +253,27 @@ export function ModalCobro({ onCerrar, onExito, clientes }: Props) {
             <div className="space-y-3">
               <div>
                 <label className="label">Efectivo</label>
-                <input className="input" type="number" placeholder="0" value={efectivoM} onChange={(e) => setEfM(e.target.value)}/>
+                <input className="input" type="number" inputMode="decimal" placeholder="0" value={efectivoM}
+                  onChange={(e) => {
+                    setEfM(e.target.value);
+                    // El resto se completa solo en Transferencia
+                    const ef = parseFloat(e.target.value.replace(',', '.')) || 0;
+                    setTransM(e.target.value === '' ? '' : String(Math.max(0, Math.round((tot - ef) * 100) / 100)));
+                  }}/>
               </div>
               <div>
                 <label className="label">Transferencia</label>
-                <input className="input" type="number" placeholder="0" value={transM} onChange={(e) => setTransM(e.target.value)}/>
+                <input className="input" type="number" inputMode="decimal" placeholder="0" value={transM}
+                  onChange={(e) => {
+                    setTransM(e.target.value);
+                    // El resto se completa solo en Efectivo
+                    const tr = parseFloat(e.target.value.replace(',', '.')) || 0;
+                    setEfM(e.target.value === '' ? '' : String(Math.max(0, Math.round((tot - tr) * 100) / 100)));
+                  }}/>
               </div>
               <div className={cx('flex justify-between text-sm px-1', mixtoOk ? 'text-green-400' : 'text-red-400')}>
                 <span>Suma: {formatPrecio(sumaMixto)}</span>
-                <span>{mixtoOk ? '✓ OK' : `Mínimo ${formatPrecio(tot - sumaMixto)} más`}</span>
+                <span>{mixtoOk ? '✓ OK' : `Faltan ${formatPrecio(tot - sumaMixto)}`}</span>
               </div>
             </div>
           )}

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { BarChart2, Search, Download } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatPrecio, formatFecha } from '@/lib/utils';
+import { formatPrecio, formatFecha, hoyLocal, diaLocal } from '@/lib/utils';
 
 export default function ReportesPage() {
   const supabase = createClient();
@@ -13,9 +13,9 @@ export default function ReportesPage() {
   const [cargando,   setCargando] = useState(false);
   const [desde,      setDesde]    = useState(() => {
     const d = new Date(); d.setDate(1);
-    return d.toISOString().split('T')[0];
+    return diaLocal(d.getTime());
   });
-  const [hasta,      setHasta]    = useState(() => new Date().toISOString().split('T')[0]);
+  const [hasta,      setHasta]    = useState(() => hoyLocal());
 
   useEffect(() => { buscar(); }, []);
 
@@ -57,7 +57,7 @@ export default function ReportesPage() {
   // Agrupar por día
   const porDia: Record<string, { fecha: string; ventas: number; total: number; efectivo: number; transferencia: number; cc: number }> = {};
   activas.forEach((v) => {
-    const dia = new Date(v.fecha).toISOString().split('T')[0];
+    const dia = diaLocal(v.fecha);
     if (!porDia[dia]) porDia[dia] = { fecha: dia, ventas: 0, total: 0, efectivo: 0, transferencia: 0, cc: 0 };
     porDia[dia].ventas++;
     porDia[dia].total += v.total;

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Users, Plus, Edit2, X, ShoppingCart, FileText, Download, CreditCard, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatPrecio, genId, formatFecha, formatPeso, gramosAKg } from '@/lib/utils';
+import { formatPrecio, genId, formatFecha, formatPeso, gramosAKg, hoyLocal } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 export default function ClientesPage() {
@@ -40,7 +40,7 @@ export default function ClientesPage() {
   const [cantFact,    setCantFact]    = useState('');
   const [medioPago,   setMedioPago]   = useState('EFECTIVO');
   const [ventaGuard,  setVentaGuard]  = useState<any | null>(null);
-  const [fechaFact,   setFechaFact]   = useState(new Date().toISOString().split('T')[0]);
+  const [fechaFact,   setFechaFact]   = useState(hoyLocal());
   const [editandoFact, setEditandoFact] = useState<any | null>(null);
 
   // Modal pago
@@ -121,7 +121,7 @@ export default function ClientesPage() {
     setModalFact(cliente); setEditandoFact(null);
     setItemsFact([]); setBusqProd(''); setProdSel(null); setCantFact('');
     setMedioPago('EFECTIVO'); setVentaGuard(null);
-    setFechaFact(new Date().toISOString().split('T')[0]);
+    setFechaFact(hoyLocal());
   }
 
   function abrirEdicionFactura(factura: any, cliente: any) {

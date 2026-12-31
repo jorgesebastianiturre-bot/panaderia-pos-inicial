@@ -4,14 +4,14 @@ import { useState, useEffect } from 'react';
 import { History, Search, Download, TrendingUp, ShoppingCart, Package } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useSesion } from '@/lib/store';
-import { formatPrecio, formatFecha } from '@/lib/utils';
+import { formatPrecio, formatFecha, hoyLocal, diaLocal } from '@/lib/utils';
 
 type Tab = 'ventas' | 'compras' | 'articulos' | 'produccion';
 
-const hoy   = new Date().toISOString().split('T')[0];
-const hace7 = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
-const hace30= new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
-const inicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+const hoy   = hoyLocal();
+const hace7 = diaLocal(Date.now() - 7 * 86400000);
+const hace30= diaLocal(Date.now() - 30 * 86400000);
+const inicioMes = diaLocal(new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime());
 
 export default function HistorialPage() {
   const supabase = createClient();
@@ -137,7 +137,7 @@ export default function HistorialPage() {
   // Ventas por día
   const ventasPorDia: Record<string, { fecha: string; total: number; cant: number }> = {};
   ventasActivas.forEach(v => {
-    const dia = new Date(v.fecha).toISOString().split('T')[0];
+    const dia = diaLocal(v.fecha);
     if (!ventasPorDia[dia]) ventasPorDia[dia] = { fecha: dia, total: 0, cant: 0 };
     ventasPorDia[dia].total += v.total;
     ventasPorDia[dia].cant++;
@@ -204,7 +204,7 @@ export default function HistorialPage() {
   // Producción por día
   const prodPorDia: Record<string, { fecha: string; cantidad: number; valor: number; items: any[] }> = {};
   produccion.forEach(m => {
-    const dia = new Date(m.fecha).toISOString().split('T')[0];
+    const dia = diaLocal(m.fecha);
     if (!prodPorDia[dia]) prodPorDia[dia] = { fecha: dia, cantidad: 0, valor: 0, items: [] };
     prodPorDia[dia].cantidad += m.cantidad;
     prodPorDia[dia].valor += (m.productos?.precio ?? 0) * m.cantidad;

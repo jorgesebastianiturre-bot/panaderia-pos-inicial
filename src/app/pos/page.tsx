@@ -73,7 +73,8 @@ export default function PosPage() {
           else if (p.medio === 'CUENTA_CORRIENTE') acc.cc += p.monto;
         });
       }
-      if (!v.transferencia_confirmada && v.medio_pago === 'TRANSFERENCIA') acc.pendientes++;
+      if (!v.transferencia_confirmada && (v.medio_pago === 'TRANSFERENCIA' ||
+          (v.medio_pago === 'MIXTO' && (v.pagos ?? []).some((p: any) => p.medio === 'TRANSFERENCIA' && p.monto > 0)))) acc.pendientes++;
       return acc;
     },
     { efectivo: 0, transferencia: 0, cc: 0, total: 0, pendientes: 0 }
